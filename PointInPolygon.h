@@ -254,15 +254,22 @@ namespace pip
 	};
 
     template <typename T = Point>
-    TurnDirection turn(const T& p, const T& u, const T& n, const T& q)
+    TurnDirection turn(const T& p, const T& u, const T& n, const T& q, float tolerance = epsilon)
     {
         const auto v = pip::subtract(q, p);
-        const auto dot = pip::dot(pip::cross(v, u), n);
+        const auto side = pip::dot(pip::cross(v, u), n);
 
-        if (dot * dot <= epsilon2 * pip::dot(u, u))
+        if (side == 0.0)
             return TurnDirection::NoTurn;
 
-        return dot > 0.0 ? TurnDirection::Right : TurnDirection::Left;
+        if (tolerance > 0.f)
+        {
+            const auto limit2 = tolerance * tolerance * pip::dot(u, u);
+            if (side * side <= limit2)
+                return TurnDirection::NoTurn;
+        }
+
+        return side > 0.0 ? TurnDirection::Right : TurnDirection::Left;
     }
 
 	template <typename T = Point>
@@ -486,101 +493,60 @@ namespace pip
 		return true;
 	}
 
-	template <typename T = Point>
-	T centroidPolygon(const std::vector<T>& polygon)
-	{
-		T center;
+    template <typename T = Point>
+    bool pointInPolygon(const std::vector<T>& polygon, const T& point)
+    {
+        const auto n = pip::sizePolygon(polygon);
+        if (n < 3)
+            return false;
 
-		const auto n = sizePolygon(polygon);
+        const auto normal = pip::normalPolygon(polygon);
+        const auto orientation = pip::orthogonal(normal);
 
-		if (n < 2) return {};
+        std::vector<size_t> intersectedSegments;
+        bool negHit = false;
+        bool posHit = false;
+        auto side = pip::turn(point, orientation, normal, polygon.front(), 0.f);
 
-		float totalWeight(0.0f);
+        for (size_t i = 0; i < n; ++i)
+        {
+            const auto& p1 = polygon[i];
+            const auto& p2 = polygon[pip::nextIndex(n, i)];
+            const auto previous = side;
+            side = pip::turn(point, orientation, normal, p2, 0.f);
 
-		for (size_t i = 0; i < n; ++i)
-		{
-			const auto& p1 = polygon[i];
-			const auto& p2 = polygon[(i + 1) % n];
+            // A ray along an edge must not count a point on that edge as inside.
+            if (previous == TurnDirection::NoTurn && side == TurnDirection::NoTurn)
+            {
+                const auto a = pip::subtract(p1, point);
+                const auto b = pip::subtract(p2, point);
+                if (pip::dot(a, b) <= 0.0)
+                    return false;
+            }
 
-			const auto w = distance(p1, p2);
+            // Both edges sharing a vertex on the ray must assign it to the same side.
+            const bool wasRight = previous == TurnDirection::Right;
+            const bool isRight = side == TurnDirection::Right;
+            if (wasRight == isRight)
+                continue;
 
-			center.x += (p1.x + p2.x) * w / 2.0f;
-			center.y += (p1.y + p2.y) * w / 2.0f;
-			center.z += (p1.z + p2.z) * w / 2.0f;
+            const auto u = pip::subtract(p2, p1);
+            double mus, mur;
+            if (!pip::lineIntersect(p1, u, point, orientation, mus, mur))
+                continue;
 
-			totalWeight += w;
-		}
+            if (mur < 0.0)
+            {
+                negHit = true;
+                continue;
+            }
 
-		center.x /= totalWeight;
-		center.y /= totalWeight;
-		center.z /= totalWeight;
+            if (mur > 0.0)
+                posHit = true;
 
-		return center;
-	}
-
-	template <typename T = Point>
-	bool pointInPolygon(const std::vector<T>& polygon, const T& point)
-	{
-		const auto n = sizePolygon(polygon);
-
-		if (n < 2) return false;
-
-		const auto normal = normalPolygon(polygon);
-
-		const auto centroid = centroidPolygon(polygon);
-
-		T orientation;
-
-		orientation.x = point.x - centroid.x;
-		orientation.y = point.y - centroid.y;
-		orientation.z = point.z - centroid.z;
-
-		orientation = pip::normalize(orientation);
-
-		if (pip::zero(orientation))
-		{
-			orientation.x = point.x - polygon[0].x;
-			orientation.y = point.y - polygon[0].y;
-			orientation.z = point.z - polygon[0].z;
-
-			orientation = pip::normalize(orientation);
-		}
-
-		if (pip::zero(orientation)) return false;
-
-		double mus, mur;
-
-		std::vector<size_t> intersectedSegments;
-
-		bool negHit(false);
-		bool posHit(false);
-
-		for (size_t i = 0; i < n; i++)
-		{
-			const auto& p1 = polygon[i];
-			const auto& p2 = polygon[(i + 1) % n];
-
-			T u;
-
-			u.x = p2.x - p1.x;
-			u.y = p2.y - p1.y;
-			u.z = p2.z - p1.z;
-
-			if (pip::lineIntersect<T>(p1, u, point, orientation, mus, mur))
-			{
-				if (mus >= 0.0 && mus <= 1.0)
-				{
-					if (mur < 0.0) negHit = true;
-					if (mur > 0.0) posHit = true;
-
-					if (mur >= 0.0)
-					{
-						intersectedSegments.push_back(i);
-						intersectedSegments.push_back(i + 1);
-					}
-				}
-			}
-		}
+            intersectedSegments.push_back(i);
+            intersectedSegments.push_back(i + 1);
+        }
 
 		if (negHit && !posHit) return false; //All hit behind  - > Outside
 		if (posHit && !negHit) return false; //All hit in front - > Outside
@@ -616,12 +582,6 @@ namespace pip
 			item = next + 1;
 		}
 
-        // A vertex on the ray must belong to the same side for both adjacent edges.
-        const auto aboveRay = [&](const T& q)
-        {
-            return pip::dot(pip::cross(pip::subtract(q, point), orientation), normal) > 0.0;
-        };
-
 		size_t count(0);
 
 		for (auto& sequence : sequenceIntersectedSegments)
@@ -632,16 +592,18 @@ namespace pip
 			if (sequence.size() > 2)
 				sequence.erase(std::unique(sequence.begin(), sequence.end()), sequence.end());
 
-            auto above = aboveRay(polygon[sequence[0]]);
+            const auto& first = polygon[sequence.front()];
+            auto right = pip::turn(point, orientation, normal, first, 0.f) == TurnDirection::Right;
 
             for (size_t i = 1; i < sequence.size(); ++i)
             {
-                const auto next = aboveRay(polygon[sequence[i]]);
+                const auto& q = polygon[sequence[i]];
+                const auto nextRight = pip::turn(point, orientation, normal, q, 0.f) == TurnDirection::Right;
 
-                if (above != next)
+                if (right != nextRight)
                     ++count;
 
-                above = next;
+                right = nextRight;
             }
 		}
 
