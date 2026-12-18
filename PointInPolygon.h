@@ -454,7 +454,11 @@ namespace pip
 	{
 		const T v13 = { P1.x - P2.x , P1.y - P2.y , P1.z - P2.z };
 
-		if (zero(v13)) return true;
+        if (zero(v13))
+        {
+            mu1 = mu2 = 0.0;
+            return true;
+        }
 
 		const auto& v21 = V1;
 
