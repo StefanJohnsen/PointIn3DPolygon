@@ -612,6 +612,12 @@ namespace pip
 			item = next + 1;
 		}
 
+        // A vertex on the ray must belong to the same side for both adjacent edges.
+        const auto aboveRay = [&](const T& q)
+        {
+            return pip::dot(pip::cross(pip::subtract(q, point), orientation), normal) > 0.0;
+        };
+
 		size_t count(0);
 
 		for (auto& sequence : sequenceIntersectedSegments)
@@ -622,22 +628,17 @@ namespace pip
 			if (sequence.size() > 2)
 				sequence.erase(std::unique(sequence.begin(), sequence.end()), sequence.end());
 
-			auto turn = pip::turn(point, orientation, normal, polygon[sequence[0]]);
+            auto above = aboveRay(polygon[sequence[0]]);
 
-			for (size_t i = 1; i < sequence.size(); i++)
-			{
-				const auto temp = pip::turn(point, orientation, normal, polygon[sequence[i]]);
+            for (size_t i = 1; i < sequence.size(); ++i)
+            {
+                const auto next = aboveRay(polygon[sequence[i]]);
 
-				if (temp == TurnDirection::NoTurn)
-					continue;
+                if (above != next)
+                    ++count;
 
-				if (temp == turn)
-					continue;
-
-				count++;
-
-				turn = temp;
-			}
+                above = next;
+            }
 		}
 
 		return (count % 2 == 0) ? false : true;
