@@ -692,6 +692,267 @@ namespace pip
         double x, y, z;
     };
 
+    // Compare the projections of two segments (a to b and c to d) on one coordinate axis.
+    // Each projection may extend by epsilon toward the other, so the gap must exceed 2 * epsilon.
+    // A true result on any axis rules out an intersection. A false result is inconclusive.
+    inline bool separated(double a, double b, double c, double d)
+    {
+        return (std::min)(a, b) - (std::max)(c, d) > 2.0 * epsilon ||
+               (std::min)(c, d) - (std::max)(a, b) > 2.0 * epsilon;
+    }
+
+    // Scale extreme vectors by powers of two before taking cross products.
+    inline int scaleDirection(Vector& v)
+    {
+        if (std::isnormal(pip::magnitude2(v)) || pip::zero(v, 0.0))
+            return 0;
+
+        constexpr int target = std::numeric_limits<double>::max_exponent / 2 - 2;
+        const int shift = Expansion::shift(Vector{}, v);
+        const int power = shift < 0 ? shift + target : shift;
+
+        v.x = std::scalbn(v.x, power);
+        v.y = std::scalbn(v.y, power);
+        v.z = std::scalbn(v.z, power);
+
+        return power;
+    }
+
+    // Given offset = p2 - p1, find t1 and t2 that minimize the distance between
+    // p1 + t1 * u and p2 + t2 * v. Both lines are infinite, so t1 and t2 may lie outside [0, 1].
+    // Parallel lines have no unique closest pair. A true result may describe skew lines.
+    // The optional unit normal is perpendicular to both directions.
+    inline bool closestPointParameters(Vector offset, Vector u, Vector v, double& t1, double& t2,
+                                       Vector* plane = nullptr)
+    {
+        const int shift = pip::scaleDirection(offset);
+        const int du = pip::scaleDirection(u) - shift;
+        const int dv = pip::scaleDirection(v) - shift;
+
+        const auto n = pip::triangleAreaVector(Vector{}, u, v);
+
+        if (pip::zero(n, 0.0))
+            return false;
+
+        // Project onto a unit normal so a small nonzero cross product is never squared here.
+        const auto normal = pip::normalize(n);
+        const auto denom = pip::dot(n, normal);
+
+        const double first = pip::dot(pip::triangleAreaVector(Vector{}, offset, v), normal) / denom;
+        const double second = pip::dot(pip::triangleAreaVector(Vector{}, offset, u), normal) / denom;
+
+        t1 = du == 0 ? first : std::scalbn(first, du);
+        t2 = dv == 0 ? second : std::scalbn(second, dv);
+
+        if (!std::isfinite(t1) || !std::isfinite(t2))
+        {
+            t1 = t2 = 0.0;
+            return false;
+        }
+
+        if (plane)
+            *plane = normal;
+
+        return true;
+    }
+
+    template <typename T = Point>
+    bool intersect(const T& p1, const T& v1, const T& p2, const T& v2, double& t1, double& t2)
+    {
+        t1 = t2 = 0.0;
+
+        const Vector u(v1);
+        const Vector v(v2);
+
+        const auto uu = pip::dot(u, u);
+        const auto vv = pip::dot(v, v);
+
+        if (uu <= epsilon2 || vv <= epsilon2)
+            return false;
+
+        const auto offset = Vector(p2) - Vector(p1);
+        return pip::closestPointParameters(offset, u, v, t1, t2);
+    }
+
+    // At a projected crossing the gap along the normal is
+    // |(c - a) . (u x v)| / |unit(normal) . (u x v)|. Compare before division.
+    inline bool crossingWithinTolerance(const Vector& a, const Vector& b, const Vector& c, const Vector& d,
+                                        const Vector& normal)
+    {
+        const int u = Expansion::shift(a, b);
+        const int v = Expansion::shift(c, d);
+        const int w = Expansion::shift(a, c, epsilon);
+
+        const Expansion ux(b.x, a.x, u), uy(b.y, a.y, u), uz(b.z, a.z, u);
+
+        const Expansion vx(d.x, c.x, v), vy(d.y, c.y, v), vz(d.z, c.z, v);
+
+        const Expansion wx(c.x, a.x, w), wy(c.y, a.y, w), wz(c.z, a.z, w);
+
+        const auto x = uy * vz - uz * vy;
+        const auto y = uz * vx - ux * vz;
+        const auto z = ux * vy - uy * vx;
+
+        const auto gap = wx * x + wy * y + wz * z;
+
+        if (gap.leading() == 0.0)
+            return true;
+
+        const Expansion nx(normal.x), ny(normal.y), nz(normal.z);
+        const auto projection = nx * x + ny * y + nz * z;
+        const auto length2 = nx * nx + ny * ny + nz * nz;
+
+        const Expansion distance(std::scalbn(epsilon, w));
+        const auto limit = distance * projection;
+        return (gap * gap * length2 - limit * limit).leading() <= 0.0;
+    }
+
+    // Test the original endpoints before accepting a crossing computed from rounded directions.
+    inline bool crossesLine(const Vector& a, const Vector& b, const Vector& c, const Vector& d, const Vector& normal)
+    {
+        const auto start = pip::turnOnLine(a, b, normal, c, 0.0);
+        const auto end = pip::turnOnLine(a, b, normal, d, 0.0);
+
+        if (start != end)
+            return true;
+
+        if (start == TurnDirection::NoTurn)
+            return false;
+
+        // On the same side, measure the distance past the nearer endpoint along the segment.
+        const auto first = std::abs(pip::dot(pip::triangleAreaVector(a, b, c), normal));
+        const auto last = std::abs(pip::dot(pip::triangleAreaVector(a, b, d), normal));
+
+        if (first == last)
+            return false;
+
+        const auto ratio = (std::min)(first, last) / (std::max)(first, last);
+        return ratio <= epsilon / (pip::magnitude(d - c) + epsilon);
+    }
+
+    template <typename T = Point>
+    bool lineIntersectLine(const T& l1, const T& l2, const T& s1, const T& s2, const T& normal)
+    {
+        if (pip::separated(l1.x, l2.x, s1.x, s2.x) || pip::separated(l1.y, l2.y, s1.y, s2.y) ||
+            pip::separated(l1.z, l2.z, s1.z, s2.z))
+        {
+            return false;
+        }
+
+        const Vector a(l1), b(l2);
+        const Vector c(s1), d(s2);
+
+        const auto v1 = b - a;
+        const auto v2 = d - c;
+
+        if (pip::magnitude2(v1) <= epsilon2 || pip::magnitude2(v2) <= epsilon2)
+            return false;
+
+        const auto onSegment = [](const double t, const Vector& v)
+        {
+            if (t >= 0.0 && t <= 1.0)
+                return true;
+
+            // Convert the excess fraction to a distance along the segment.
+            const auto excess = t < 0.0 ? t : t - 1.0;
+            return excess * excess * pip::dot(v, v) <= epsilon2;
+        };
+
+        const auto offset = c - a;
+        double t1 = 0.0, t2 = 0.0;
+        Vector plane;
+
+        if (pip::closestPointParameters(offset, v1, v2, t1, t2, &plane) &&
+            onSegment(t1, v1) && onSegment(t2, v2))
+        {
+            const auto dx = v1.x * t1 - v2.x * t2 - offset.x;
+            const auto dy = v1.y * t1 - v2.y * t2 - offset.y;
+            const auto dz = v1.z * t1 - v2.z * t2 - offset.z;
+
+            if (pip::magnitude2(dx, dy, dz) <= epsilon2)
+                return pip::crossesLine(a, b, c, d, plane) && pip::crossesLine(c, d, a, b, plane);
+        }
+
+        // Nearly parallel segments can cross even when the line parameters are unreliable.
+        // Compare signs without a distance tolerance so a shallow crossing survives.
+        const auto straddles = [&normal](const T& p, const T& q, const T& r, const T& s)
+        {
+            return pip::turnOnLine(p, q, normal, r, 0.0) != pip::turnOnLine(p, q, normal, s, 0.0);
+        };
+
+        if (!straddles(l1, l2, s1, s2) || !straddles(s1, s2, l1, l2))
+            return false;
+
+        return pip::crossingWithinTolerance(a, b, c, d, Vector(normal));
+    }
+
+    // Test the distance from p to the finite segment [l1, l2].
+    template <typename T = Point>
+    bool pointOnLine(const T& p, const T& l1, const T& l2)
+    {
+        if (pip::separated(l1.x, l2.x, p.x, p.x) || pip::separated(l1.y, l2.y, p.y, p.y) ||
+            pip::separated(l1.z, l2.z, p.z, p.z))
+        {
+            return false;
+        }
+
+        const Vector a(l1), b(l2), point(p);
+
+        const auto u = b - a;
+        const auto v = point - a;
+
+        // Test from each endpoint to avoid rounding an interior projection up to the full length.
+        if (pip::dot(v, u) <= 0.0)
+            return pip::dot(v, v) <= epsilon2;
+
+        const auto w = point - b;
+
+        if (pip::dot(w, u) >= 0.0)
+            return pip::dot(w, w) <= epsilon2;
+
+        const auto area = pip::triangleAreaVector(a, b, point);
+        return pip::magnitude(area) <= epsilon * pip::magnitude(u);
+    }
+
+    template <typename P = Point>
+    bool lineIntersectPolygon(const std::vector<P>& polygon, const P& l1, const P& l2, const P& normal,
+                              const bool l1BelongsToPolygon = false, const bool l2BelongsToPolygon = false,
+                              const bool open = false)
+    {
+        const auto n = polygon.size();
+
+        if (n < 2)
+            return false;
+
+        const auto end = open ? n - 1 : n;
+
+        for (size_t i = 0; i < end; ++i)
+        {
+            const auto& s1 = polygon[i];
+            const auto& s2 = polygon[pip::nextIndex(n, i)];
+
+            if (pip::equal(s1, s2))
+                continue;
+
+            if (l1BelongsToPolygon && (pip::equal(l1, s1) || pip::equal(l1, s2)))
+                continue;
+
+            if (l2BelongsToPolygon && (pip::equal(l2, s1) || pip::equal(l2, s2)))
+                continue;
+
+            if (pip::lineIntersectLine(l1, l2, s1, s2, normal))
+                return true;
+
+            if (pip::pointOnLine(l1, s1, s2))
+                return true;
+
+            if (pip::pointOnLine(l2, s1, s2))
+                return true;
+        }
+
+        return false;
+    }
+
     //-------------------------------------------------------------------------------------------------------
 
 	enum class Position
