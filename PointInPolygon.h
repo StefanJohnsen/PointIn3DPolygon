@@ -1108,44 +1108,24 @@ namespace pip
 		return turn == TurnDirection::Right ? Position::Infront : turn == TurnDirection::Left ? Position::Behind : Position::OnLine;
 	}
 
-	//https://paulbourke.net/geometry/pointlineplane/lineline.c
-	template <typename T = Point>
-	bool lineIntersect(const T& P1, const T& V1, const T& P2, const T& V2, double& mu1, double& mu2)
-	{
-		const T v13 = { P1.x - P2.x , P1.y - P2.y , P1.z - P2.z };
+    template <typename T = Point>
+    bool lineIntersect(const T& p1, const T& v1, const T& p2, const T& v2, double& mu1, double& mu2)
+    {
+        const auto offset = Vector(p2) - Vector(p1);
 
-        if (zero(v13))
+        // Only a shared origin has two zero parameters. Preserve the sign of every other crossing.
+        if (pip::zero(offset, 0.0))
         {
             mu1 = mu2 = 0.0;
             return true;
         }
 
-		const auto& v21 = V1;
+        if (pip::zero(v1, 0.0) || pip::zero(v2, 0.0))
+            return false;
 
-		if (zero(v21)) return false;
-
-		const auto& v43 = V2;
-
-		if (zero(v43)) return false;
-
-		const auto d1343 = dot(v13, v43);
-		const auto d4321 = dot(v43, v21);
-		const auto d1321 = dot(v13, v21);
-		const auto d4343 = dot(v43, v43);
-		const auto d2121 = dot(v21, v21);
-
-		const auto denom = d2121 * d4343 - d4321 * d4321;
-
-        if (denom == 0.0)
-            return false; //Diverge from Paul Bourke
-
-        const auto numer = d1343 * d4321 - d1321 * d4343;
-
-		mu1 = numer / denom;
-		mu2 = (d1343 + d4321 * (mu1)) / d4343;
-
-		return true;
-	}
+        // A ray crossing still counts at arbitrarily small angles.
+        return pip::closestPointParameters(offset, Vector(v1), Vector(v2), mu1, mu2);
+    }
 
     template <typename T = Point>
     bool pointInPolygon(const std::vector<T>& polygon, const T& point)
