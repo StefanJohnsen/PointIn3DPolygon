@@ -45,6 +45,12 @@ int main()
 }
 ```
 
+## Geometry and tests
+
+[Robust calculations for 3D polygons](math/README.md) explains how the code handles rounding, thin faces and nearly parallel lines. The [illustrated examples](math/Examples.md) and [offline viewer](math/Explore.html) introduce the geometry.
+
+The [math tests](math/MathTests.cpp) and [point-in-polygon tests](test/PointInPolygonTests.cpp) are separate C++17 programs. Follow the [build instructions](math/README.md#run-the-math-tests) for the first suite. For the second, use `test/PointInPolygonTests.cpp` as the source file and `PointInPolygonTests` as the executable name.
+
 ## Orientation in 3D
 
 Use `turn(p, u, normal, q)` for a line through `p` with direction `u`. When you have both endpoints, use `turnOnLine(a, b, normal, q)` to keep the original coordinates available if rounding affects `b - a`.
