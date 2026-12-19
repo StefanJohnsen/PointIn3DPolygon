@@ -25,176 +25,153 @@
 #include <limits>
 
 #ifndef PIP_EPSILON
-#define PIP_EPSILON 1e-6f
+#define PIP_EPSILON 1e-6
 #endif
 
 namespace pip
 {
-    static constexpr float epsilon = PIP_EPSILON;
-	static constexpr float epsilon2 = epsilon * epsilon;
+    static constexpr double epsilon = PIP_EPSILON;
+    static constexpr double epsilon2 = epsilon * epsilon;
 
 	static constexpr size_t invalidIndex = (std::numeric_limits<size_t>::max)();
 
 	using iteratorPosition = std::vector<uint32_t>::iterator::difference_type;
 
-	struct Point
-	{
-		Point() : x(0.0f), y(0.0f), z(0.0f) {}
-		Point(const float& x, const float& y, const float& z) : x(x), y(y), z(z) {}
-		float x;
-		float y;
-		float z;
-	};
+    struct Point
+    {
+        Point() = default;
 
-	inline bool equal(const double& a, const double& b, const float& eps)
-	{
-		return std::fabs(a - b) <= eps;
-	}
+        Point(double x, double y, double z) : x(x), y(y), z(z)
+        {
+        }
 
-	inline bool equal(const float& a, const float& b, const float& eps)
-	{
-		return std::fabs(a - b) <= eps;
-	}
+        double x = 0.0;
+        double y = 0.0;
+        double z = 0.0;
+    };
 
-	inline bool equal(const double& a, const double& b)
-	{
-		return pip::equal(a, b, epsilon);
-	}
+    inline bool equal(double a, double b, double eps)
+    {
+        return std::fabs(a - b) <= eps;
+    }
 
-	inline bool equal(const float& a, const float& b)
-	{
-		return pip::equal(a, b, epsilon);
-	}
+    inline bool equal(double a, double b)
+    {
+        return pip::equal(a, b, epsilon);
+    }
 
-	inline bool zero(const double& f)
-	{
-		return pip::equal(f, 0);
-	}
+    inline bool zero(double d)
+    {
+        return pip::equal(d, 0.0);
+    }
 
-	inline bool zero(const float& f)
-	{
-		return pip::equal(f, 0.f);
-	}
+    inline bool unit(double d)
+    {
+        return pip::equal(d, 1.0);
+    }
 
-	inline bool unit(const double& f)
-	{
-		return pip::equal(f, 1);
-	}
+    inline double magnitude(double x, double y, double z)
+    {
+        return std::sqrt(x * x + y * y + z * z);
+    }
 
-	inline bool unit(const float& f)
-	{
-		return pip::equal(f, 1.f);
-	}
+    inline double magnitude2(double x, double y, double z)
+    {
+        return x * x + y * y + z * z;
+    }
 
-	inline double magnitude(const double& x, const double& y, const double& z)
-	{
-		return std::sqrt(x * x + y * y + z * z);
-	}
+    template <typename T = Point, typename = decltype(T::x)>
+    bool equal(const T& p, const T& q, double eps)
+    {
+        if (!pip::equal(p.x, q.x, eps))
+            return false;
+        if (!pip::equal(p.y, q.y, eps))
+            return false;
+        return pip::equal(p.z, q.z, eps);
+    }
 
-	inline float magnitude(const float& x, const float& y, const float& z)
-	{
-		return std::sqrt(x * x + y * y + z * z);
-	}
-
-	inline double magnitude2(const double& x, const double& y, const double& z)
-	{
-		return x * x + y * y + z * z;
-	}
-
-	inline float magnitude2(const float& x, const float& y, const float& z)
-	{
-		return x * x + y * y + z * z;
-	}
-
-	template <typename T = Point>
-	bool equal(const T& p, const T& q, const float& eps)
-	{
-		if (!pip::equal(p.x, q.x, eps)) return false;
-		if (!pip::equal(p.y, q.y, eps)) return false;
-		if (!pip::equal(p.z, q.z, eps)) return false;
-
-		return true;
-	}
-
-	template <typename T = Point>
-	bool equal(const T& p, const T& q)
-	{
-		if (!pip::equal(p.x, q.x)) return false;
-		if (!pip::equal(p.y, q.y)) return false;
-		if (!pip::equal(p.z, q.z)) return false;
-
-		return true;
-	}
-
-	template <typename T = Point>
-	bool zero(const T& p)
-	{
-		if (!pip::zero(p.x)) return false;
-		if (!pip::zero(p.y)) return false;
-		if (!pip::zero(p.z)) return false;
-
-		return true;
-	}
-
-	template <typename T = Point>
-	bool zero(const T& p, const float& tolerance)
-	{
-		if (!pip::equal(p.x, {}, tolerance)) return false;
-		if (!pip::equal(p.y, {}, tolerance)) return false;
-		if (!pip::equal(p.z, {}, tolerance)) return false;
-
-		return true;
-	}
-
-	template <typename T>
-	T add(const T& p, const T& q)
-	{
-		return { p.x + q.x, p.y + q.y, p.z + q.z };
-	}
-
-	template <typename T>
-	T subtract(const T& p, const T& q)
-	{
-		return { p.x - q.x, p.y - q.y, p.z - q.z };
-	}
-
-	template <typename T>
-	T multiply(const T& v, float factor)
-	{
-		return { v.x * factor, v.y * factor, v.z * factor };
-	}
-
-	template <typename T>
-	T divide(const T& v, float factor)
-	{
-        if (factor == 0.f)
-			throw std::runtime_error("Division by zero is not allowed.");
-
-		return { v.x / factor, v.y / factor, v.z / factor };
-	}
+    template <typename T = Point, typename = decltype(T::x)>
+    bool equal(const T& p, const T& q)
+    {
+        return pip::equal(p, q, epsilon);
+    }
 
     template <typename T = Point>
-    auto magnitude(const T& u)
+    bool zero(const T& p, double tolerance)
+    {
+        if (!pip::equal(p.x, 0.0, tolerance))
+            return false;
+        if (!pip::equal(p.y, 0.0, tolerance))
+            return false;
+        return pip::equal(p.z, 0.0, tolerance);
+    }
+
+    template <typename T = Point, typename = decltype(T::x)>
+    bool zero(const T& p)
+    {
+        return pip::zero(p, epsilon);
+    }
+
+    template <typename T>
+    T add(const T& p, const T& q)
+    {
+        const double x = static_cast<double>(p.x) + q.x;
+        const double y = static_cast<double>(p.y) + q.y;
+        const double z = static_cast<double>(p.z) + q.z;
+        return {static_cast<decltype(p.x)>(x), static_cast<decltype(p.y)>(y), static_cast<decltype(p.z)>(z)};
+    }
+
+    template <typename T>
+    T subtract(const T& p, const T& q)
+    {
+        const double x = static_cast<double>(p.x) - q.x;
+        const double y = static_cast<double>(p.y) - q.y;
+        const double z = static_cast<double>(p.z) - q.z;
+        return {static_cast<decltype(p.x)>(x), static_cast<decltype(p.y)>(y), static_cast<decltype(p.z)>(z)};
+    }
+
+    template <typename T>
+    T multiply(const T& v, double factor)
+    {
+        return {static_cast<decltype(v.x)>(v.x * factor), static_cast<decltype(v.y)>(v.y * factor),
+                static_cast<decltype(v.z)>(v.z * factor)};
+    }
+
+    template <typename T>
+    T divide(const T& v, double factor)
+    {
+        if (factor == 0.0)
+            throw std::runtime_error("Division by zero is not allowed.");
+
+        return {static_cast<decltype(v.x)>(v.x / factor), static_cast<decltype(v.y)>(v.y / factor),
+                static_cast<decltype(v.z)>(v.z / factor)};
+    }
+
+    template <typename T = Point>
+    double magnitude(const T& u)
     {
         return pip::magnitude(u.x, u.y, u.z);
     }
 
     template <typename T = Point>
-    auto magnitude2(const T& u)
+    double magnitude2(const T& u)
     {
         return pip::magnitude2(u.x, u.y, u.z);
     }
 
     template <typename T = Point>
-    auto distance(const T& p, const T& q)
+    double distance2(const T& p, const T& q)
     {
-        return pip::magnitude(pip::subtract(p, q));
+        const double x = static_cast<double>(p.x) - q.x;
+        const double y = static_cast<double>(p.y) - q.y;
+        const double z = static_cast<double>(p.z) - q.z;
+        return pip::magnitude2(x, y, z);
     }
 
     template <typename T = Point>
-    auto distance2(const T& p, const T& q)
+    double distance(const T& p, const T& q)
     {
-        return pip::magnitude2(pip::subtract(p, q));
+        return std::sqrt(pip::distance2(p, q));
     }
 
     template <typename T = Point>
@@ -254,7 +231,7 @@ namespace pip
 	};
 
     template <typename T = Point>
-    TurnDirection turn(const T& p, const T& u, const T& n, const T& q, float tolerance = epsilon)
+    TurnDirection turn(const T& p, const T& u, const T& n, const T& q, double tolerance = epsilon)
     {
         const auto v = pip::subtract(q, p);
         const auto side = pip::dot(pip::cross(v, u), n);
@@ -262,7 +239,7 @@ namespace pip
         if (side == 0.0)
             return TurnDirection::NoTurn;
 
-        if (tolerance > 0.f)
+        if (tolerance > 0.0)
         {
             const auto limit2 = tolerance * tolerance * pip::dot(u, u);
             if (side * side <= limit2)
@@ -304,12 +281,12 @@ namespace pip
 
     // Use the first triangle with enough area to define a normal.
     template <typename T = Point>
-    T fastApproxNormalPolygon(const std::vector<T>& polygon, const T& area = {0.f, 0.f, 0.f})
+    T fastApproxNormalPolygon(const std::vector<T>& polygon, const T& area = {0.0, 0.0, 0.0})
     {
         const auto n = polygon.size();
 
         if (n < 3)
-            return {0.0f, 0.0f, 1.0f};
+            return {0.0, 0.0, 1.0};
 
         const T& p0 = polygon[0];
 
@@ -334,12 +311,12 @@ namespace pip
                 {
                     // A triangle in a concave polygon can have the opposite winding.
                     const auto direction = pip::normalize(normal);
-                    return pip::dot(direction, area) < 0.0 ? pip::multiply(direction, -1.f) : direction;
+                    return pip::dot(direction, area) < 0.0 ? pip::multiply(direction, -1.0) : direction;
                 }
             }
         }
 
-        return {0.0f, 0.0f, 1.0f};
+        return {0.0, 0.0, 1.0};
     }
 
 	// The cross product is taken from the corner opposite the shortest side,
@@ -370,7 +347,7 @@ namespace pip
 		const auto n = pip::sizePolygon(polygon);
 
         if (n < 3)
-            return {0.f, 0.f, 0.f};
+            return {0.0, 0.0, 0.0};
 
 		double ax(0.0), ay(0.0), az(0.0);
 
@@ -391,8 +368,8 @@ namespace pip
 		{
 			const auto temp = pip::triangleAreaVector(polygon[0], polygon[1], polygon[2]);
 
-			return pip::dot(temp, area) < 0.0 ? pip::multiply(temp, -1.f) : temp;
-		}
+            return pip::dot(temp, area) < 0.0 ? pip::multiply(temp, -1.0) : temp;
+        }
 
 		return area;
 	}
@@ -412,10 +389,10 @@ namespace pip
     template <typename T = Point>
     T orthogonal(const T& normal)
     {
-        const T x = {1.f, 0.f, 0.f};
-        const T y = {0.f, 1.f, 0.f};
+        const T x = {1.0, 0.0, 0.0};
+        const T y = {0.0, 1.0, 0.0};
 
-        if (normal.x == 0.f && normal.y == 0.f)
+        if (normal.x == 0.0 && normal.y == 0.0)
             return x;
 
         return std::abs(normal.x) < std::abs(normal.y) ? pip::cross(normal, x) : pip::cross(normal, y);
@@ -483,9 +460,10 @@ namespace pip
 
 		const auto denom = d2121 * d4343 - d4321 * d4321;
 
-		if (denom == 0.0f) return false; //Diverge from Paul Bourke
+        if (denom == 0.0)
+            return false; //Diverge from Paul Bourke
 
-		const auto numer = d1343 * d4321 - d1321 * d4343;
+        const auto numer = d1343 * d4321 - d1321 * d4343;
 
 		mu1 = numer / denom;
 		mu2 = (d1343 + d4321 * (mu1)) / d4343;
@@ -506,14 +484,14 @@ namespace pip
         std::vector<size_t> intersectedSegments;
         bool negHit = false;
         bool posHit = false;
-        auto side = pip::turn(point, orientation, normal, polygon.front(), 0.f);
+        auto side = pip::turn(point, orientation, normal, polygon.front(), 0.0);
 
         for (size_t i = 0; i < n; ++i)
         {
             const auto& p1 = polygon[i];
             const auto& p2 = polygon[pip::nextIndex(n, i)];
             const auto previous = side;
-            side = pip::turn(point, orientation, normal, p2, 0.f);
+            side = pip::turn(point, orientation, normal, p2, 0.0);
 
             // A ray along an edge must not count a point on that edge as inside.
             if (previous == TurnDirection::NoTurn && side == TurnDirection::NoTurn)
@@ -593,12 +571,12 @@ namespace pip
 				sequence.erase(std::unique(sequence.begin(), sequence.end()), sequence.end());
 
             const auto& first = polygon[sequence.front()];
-            auto right = pip::turn(point, orientation, normal, first, 0.f) == TurnDirection::Right;
+            auto right = pip::turn(point, orientation, normal, first, 0.0) == TurnDirection::Right;
 
             for (size_t i = 1; i < sequence.size(); ++i)
             {
                 const auto& q = polygon[sequence[i]];
-                const auto nextRight = pip::turn(point, orientation, normal, q, 0.f) == TurnDirection::Right;
+                const auto nextRight = pip::turn(point, orientation, normal, q, 0.0) == TurnDirection::Right;
 
                 if (right != nextRight)
                     ++count;
