@@ -85,8 +85,10 @@ namespace pip
     {
         if (!pip::equal(p.x, q.x, eps))
             return false;
+
         if (!pip::equal(p.y, q.y, eps))
             return false;
+
         return pip::equal(p.z, q.z, eps);
     }
 
@@ -101,8 +103,10 @@ namespace pip
     {
         if (!pip::equal(p.x, 0.0, tolerance))
             return false;
+
         if (!pip::equal(p.y, 0.0, tolerance))
             return false;
+
         return pip::equal(p.z, 0.0, tolerance);
     }
 
@@ -118,6 +122,7 @@ namespace pip
         const double x = static_cast<double>(p.x) + q.x;
         const double y = static_cast<double>(p.y) + q.y;
         const double z = static_cast<double>(p.z) + q.z;
+
         return {static_cast<decltype(p.x)>(x), static_cast<decltype(p.y)>(y), static_cast<decltype(p.z)>(z)};
     }
 
@@ -127,6 +132,7 @@ namespace pip
         const double x = static_cast<double>(p.x) - q.x;
         const double y = static_cast<double>(p.y) - q.y;
         const double z = static_cast<double>(p.z) - q.z;
+
         return {static_cast<decltype(p.x)>(x), static_cast<decltype(p.y)>(y), static_cast<decltype(p.z)>(z)};
     }
 
@@ -165,6 +171,7 @@ namespace pip
         const double x = static_cast<double>(p.x) - q.x;
         const double y = static_cast<double>(p.y) - q.y;
         const double z = static_cast<double>(p.z) - q.z;
+
         return pip::magnitude2(x, y, z);
     }
 
@@ -254,7 +261,8 @@ namespace pip
 	{
 		const auto n = polygon.size();
 
-		if (n < 2) return 0;
+        if (n < 2)
+            return 0;
 
 		return pip::equal(polygon.front(), polygon.back()) ? n - 1 : n;
 	}
@@ -351,11 +359,13 @@ namespace pip
 
         const auto& origin = polygon.front();
         Point item{};
+
         double ax = 0.0, ay = 0.0, az = 0.0;
 
         for (size_t i = 0; i < n; ++i)
         {
             const auto& p = polygon[pip::nextIndex(n, i)];
+
             const Point next{static_cast<double>(p.x) - static_cast<double>(origin.x),
                              static_cast<double>(p.y) - static_cast<double>(origin.y),
                              static_cast<double>(p.z) - static_cast<double>(origin.z)};
@@ -481,6 +491,7 @@ namespace pip
     bool pointInPolygon(const std::vector<T>& polygon, const T& point)
     {
         const auto n = pip::sizePolygon(polygon);
+
         if (n < 3)
             return false;
 
@@ -490,20 +501,24 @@ namespace pip
         std::vector<size_t> intersectedSegments;
         bool negHit = false;
         bool posHit = false;
+
         auto side = pip::turn(point, orientation, normal, polygon.front(), 0.0);
 
         for (size_t i = 0; i < n; ++i)
         {
             const auto& p1 = polygon[i];
             const auto& p2 = polygon[pip::nextIndex(n, i)];
+
             const auto previous = side;
             side = pip::turn(point, orientation, normal, p2, 0.0);
 
             // A ray along an edge must not count a point on that edge as inside.
+
             if (previous == TurnDirection::NoTurn && side == TurnDirection::NoTurn)
             {
                 const auto a = pip::subtract(p1, point);
                 const auto b = pip::subtract(p2, point);
+
                 if (pip::dot(a, b) <= 0.0)
                     return false;
             }
@@ -511,11 +526,14 @@ namespace pip
             // Both edges sharing a vertex on the ray must assign it to the same side.
             const bool wasRight = previous == TurnDirection::Right;
             const bool isRight = side == TurnDirection::Right;
+
             if (wasRight == isRight)
                 continue;
 
             const auto u = pip::subtract(p2, p1);
+
             double mus, mur;
+
             if (!pip::lineIntersect(p1, u, point, orientation, mus, mur))
                 continue;
 
@@ -532,12 +550,16 @@ namespace pip
             intersectedSegments.push_back(i + 1);
         }
 
-		if (negHit && !posHit) return false; //All hit behind  - > Outside
-		if (posHit && !negHit) return false; //All hit in front - > Outside
+        if (negHit && !posHit)
+            return false; //All hit behind  - > Outside
+
+        if (posHit && !negHit)
+            return false; //All hit in front - > Outside
 
 		auto& is = intersectedSegments;
 
-		if (is.size() < 2) return false;
+        if (is.size() < 2)
+            return false;
 
 		std::transform(is.begin(), is.end(), is.begin(), [n](size_t i) { return i % n; });
 
