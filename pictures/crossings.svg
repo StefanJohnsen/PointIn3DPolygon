@@ -1,0 +1,80 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1680" height="700" viewBox="0 0 1680 700"
+     font-family="Segoe UI, Arial, sans-serif" text-anchor="middle" role="img" aria-labelledby="title desc">
+  <title id="title">Odd and even crossings on the same U-shaped polygon</title>
+  <desc id="desc">Looking straight at the plane z = x, both rays run to the right at y = 4.
+    From the green point at x = 1 the ray exits, enters and exits. Three crossings mean inside.
+    From the orange point at x = 4 the ray enters and exits. Two crossings mean outside.</desc>
+  <defs>
+    <radialGradient id="sky" cx="50%" cy="46%" r="68%">
+      <stop stop-color="#30235c"/>
+      <stop offset=".58" stop-color="#191038"/>
+      <stop offset="1" stop-color="#060414"/>
+    </radialGradient>
+    <linearGradient id="face" x2="1" y2=".62">
+      <stop stop-color="#082c78"/>
+      <stop offset=".6" stop-color="#014fa9"/>
+      <stop offset="1" stop-color="#087ace"/>
+    </linearGradient>
+    <pattern id="grid" width="76" height="53.74" x="0" y="0" patternUnits="userSpaceOnUse">
+      <path d="M0 53.74V0H76" fill="none" stroke="#ac93f7" stroke-width="1.6" opacity=".13"/>
+    </pattern>
+    <g id="polygon" fill="white">
+      <path d="M0 0V322.44H608V0H456V214.96H152V0Z"
+            fill="url(#face)" stroke="white" stroke-width="3.5" stroke-linejoin="round"/>
+      <circle cx="0" cy="0" r="6"/><circle cx="0" cy="322.44" r="6"/>
+      <circle cx="608" cy="0" r="6"/><circle cx="608" cy="322.44" r="6"/>
+      <circle cx="456" cy="0" r="6"/><circle cx="456" cy="214.96" r="6"/>
+      <circle cx="152" cy="0" r="6"/><circle cx="152" cy="214.96" r="6"/>
+    </g>
+    <g id="point">
+      <circle r="32" opacity=".21"/>
+      <circle r="19" stroke="white" stroke-width="4"/>
+    </g>
+    <circle id="crossing" r="24" fill="#ffdd5b" stroke="#110d2a" stroke-width="3"/>
+    <path id="arrow" d="M727 0L692 -14V14Z" fill="#ffdd5b"/>
+  </defs>
+
+  <rect width="1680" height="700" fill="url(#sky)"/>
+  <path d="M840 61V639" stroke="#9e8edc" stroke-opacity=".28" stroke-width="2"/>
+
+  <g transform="translate(71 173)">
+    <rect x="-70" y="-40" width="838" height="402" fill="url(#grid)"/>
+    <use href="#polygon"/>
+    <text x="349" y="-76" font-size="46" font-weight="700" fill="white">3 crossings<tspan dx="15" fill="#ffdd5b">· Odd</tspan></text>
+    <g transform="translate(0 107.48)">
+      <path d="M76 0H703" stroke="#ffdd5b" stroke-dasharray="15 10" stroke-width="5"/>
+      <use href="#arrow"/>
+      <use href="#point" x="76" fill="#21e6af"/>
+      <use href="#crossing" x="152"/>
+      <use href="#crossing" x="456"/>
+      <use href="#crossing" x="608"/>
+      <g font-size="32" font-weight="700" fill="#100b24">
+        <text x="152" y="11">1</text><text x="456" y="11">2</text><text x="608" y="11">3</text>
+      </g>
+      <g font-size="30" font-weight="600" fill="white" stroke="#130e2b" stroke-width="7" paint-order="stroke" stroke-linejoin="round">
+        <text x="152" y="72">Exit</text><text x="456" y="72">Enter</text><text x="608" y="72">Exit</text>
+      </g>
+    </g>
+    <text x="349" y="441" font-size="47" fill="#34e7b7" font-weight="700">Inside<tspan dx="17" fill="#d5d9fc" font-size="37" font-weight="400">(1, 4, 1)</tspan></text>
+  </g>
+
+  <g transform="translate(911 173)">
+    <rect x="-70" y="-40" width="838" height="402" fill="url(#grid)"/>
+    <use href="#polygon"/>
+    <text x="349" y="-76" font-size="46" font-weight="700" fill="white">2 crossings<tspan dx="15" fill="#ffdd5b">· Even</tspan></text>
+    <g transform="translate(0 107.48)">
+      <path d="M304 0H703" stroke="#ffdd5b" stroke-dasharray="15 10" stroke-width="5"/>
+      <use href="#arrow"/>
+      <use href="#point" x="304" fill="#ff9348"/>
+      <use href="#crossing" x="456"/>
+      <use href="#crossing" x="608"/>
+      <g font-size="32" font-weight="700" fill="#100b24">
+        <text x="456" y="11">1</text><text x="608" y="11">2</text>
+      </g>
+      <g font-size="30" font-weight="600" fill="white" stroke="#130e2b" stroke-width="7" paint-order="stroke" stroke-linejoin="round">
+        <text x="456" y="72">Enter</text><text x="608" y="72">Exit</text>
+      </g>
+    </g>
+    <text x="349" y="441" font-size="47" fill="#ff9d5c" font-weight="700">Outside<tspan dx="17" fill="#d5d9fc" font-size="37" font-weight="400">(4, 4, 4)</tspan></text>
+  </g>
+</svg>
