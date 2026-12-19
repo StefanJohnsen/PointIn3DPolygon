@@ -149,9 +149,12 @@ C  true
 
 [Robust calculations for 3D polygons](math/README.md) explains how the code handles rounding, thin faces and nearly parallel lines. Explore the [illustrated examples](math/Examples.md), rotate them in the [offline viewer](math/Explore.html) or [run the 58 math tests](math/README.md#run-the-math-tests).
 
+[![The six lines of Expansion::addProduct in ink beside a hand-drawn polyhedron and compass arcs.](pictures/precision.png)](PointInPolygon.h#L334-L339)
+*The underlined `std::fma` recovers the part of `x * y` lost to rounding. [See the test](math/MathTests.cpp#L623).*
+
 ## References
 
-- [Adaptive Precision Floating-Point Arithmetic and Fast Robust Geometric Predicates](https://people.eecs.berkeley.edu/~jrs/papers/robustr.pdf) by Jonathan Richard Shewchuk (1997)
+- [Adaptive Precision Floating-Point Arithmetic](https://people.eecs.berkeley.edu/~jrs/papers/robustr.pdf) by Jonathan Richard Shewchuk (1997)
 - [The shortest line between two lines in 3D](https://paulbourke.net/geometry/pointlineplane/) by Paul Bourke
 - [Calculating a surface normal with Newell's method](https://www.khronos.org/opengl/wiki/Calculating_a_Surface_Normal) on the OpenGL Wiki
 
