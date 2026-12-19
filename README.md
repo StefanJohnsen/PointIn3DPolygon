@@ -1,8 +1,8 @@
 # Point in 3D polygon
-A header-only file providing a template-based solution for determining if a point resides within a three-dimensional non-complex polygon. This solution is self-contained and does not rely on external libraries, with the only dependency being the inclusion of `<vector>` and `<algorithm>`.
+A header-only file providing a template-based solution for determining if a point resides within a three-dimensional non-complex polygon. It uses only the C++ standard library.
 
 ### Compatibility and Dependencies
-- C++ 11 Standard and above
+- C++17 or later
 - Standard Template Library (STL)
 
 ![PointInPolygon](https://github.com/StefanJohnsen/PointInPolygon/blob/main/pictures/pic-01.png)
@@ -44,6 +44,16 @@ int main()
 	return 0;
 }
 ```
+
+## Orientation in 3D
+
+Use `turn(p, u, normal, q)` for a line through `p` with direction `u`. When you have both endpoints, use `turnOnLine(a, b, normal, q)` to keep the original coordinates available if rounding affects `b - a`.
+
+Both functions return `Left`, `Right` or `NoTurn`. With a unit normal and points in the same plane, the default tolerance is a perpendicular distance of `1e-6` in model units. Pass `0.0` as the last argument to test the sign alone.
+
+The fast calculation uses `double` and estimates roundoff in both the determinant and the distance limit. When roundoff could change the answer, the test recomputes the 3D determinant and, if needed, the distance comparison using floating-point expansions. This C++17 adaptation uses `std::fma` to recover product errors. Use finite coordinates, round-to-nearest arithmetic and no fast-math optimizations. Extreme differences in scale can still cause underflow.
+
+The expansion arithmetic is adapted from Jonathan Richard Shewchuk's public-domain [predicates.c](https://www.cs.cmu.edu/afs/cs/project/quake/public/code/predicates.c). See his [original implementation notes](https://www.cs.cmu.edu/~quake/robust.html) and [Adaptive Precision Floating-Point Arithmetic and Fast Robust Geometric Predicates](https://people.eecs.berkeley.edu/~jrs/papers/robustr.pdf) (1997).
 
 ## License
 This software is released under the MIT License terms.
