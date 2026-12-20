@@ -1,6 +1,6 @@
 # Point in 3D polygon tests
 
-**13 polygon tests and 58 [math tests](../math/README.md) passed** on Windows with MSVC in C++17 mode, including the stress tests. The six figures below show the answers from [PointInPolygon.h](../PointInPolygon.h) for **403,272 points**. Each point was tested with the vertices in both orders.
+**13 polygon tests and 59 [math tests](../math/README.md) passed** on Windows with MSVC in C++17 mode, including the stress tests. The six figures below show the answers from [PointInPolygon.h](../PointInPolygon.h) for **403,272 points**. Each point was tested with the vertices in both orders.
 
 [Run the tests](#run-the-tests) · [Results](#results) · [What the tests check](#what-the-tests-check)
 
@@ -55,7 +55,7 @@ c++ -std=c++17 -O2 PointInPolygonTests.cpp -o PointInPolygonTests
 ./PointInPolygonTests --stress
 ```
 
-The last line should read `7 passed, 0 failed` or `13 passed, 0 failed` with `--stress`. [Run the 58 math tests separately](../math/README.md#run-the-math-tests). Keep the default floating-point rounding mode and avoid fast-math options.
+The last line should read `7 passed, 0 failed` or `13 passed, 0 failed` with `--stress`. [Run the 59 math tests separately](../math/README.md#run-the-math-tests). Keep the default floating-point rounding mode and avoid fast-math options.
 
 ## Hilbert strip
 

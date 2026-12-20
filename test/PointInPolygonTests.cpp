@@ -386,7 +386,7 @@ int main(int argc, char* argv[])
                 double edge = 0.0;
                 double distance = 0.0;
 
-                if (!pip::lineIntersect(a, pip::subtract(b, a), p, ray, edge, distance))
+                if (!pip::lineIntersect(a, b - a, p, ray, edge, distance))
                     throw runtime_error("Missed a shallow crossing");
 
                 if (!pip::equal(edge, 0.5, 1e-12) || !pip::equal(distance, 250'000, 1e-8))
