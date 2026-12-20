@@ -1210,30 +1210,37 @@ namespace pip
 
     //-------------------------------------------------------------------------------------------------------
 
-	enum class Position
-	{
-		Infront,
-		Behind,
-		OnLine
-	};
+    // Where a point lies along a direction: in front of a point, behind it, or level with it.
+    enum class Position
+    {
+        Infront,
+        Behind,
+        OnLine
+    };
 
-	template <typename T = Point>
-	Position position(const T& p, const T& u, const T& n, const T& q)
-	{
-		const auto& north = u;
-		const auto  west = cross(n, north);
+    // Tells whether q lies in front of p, behind p or level with p, measured along the direction u.
+    template <typename T = Point>
+    Position position(const T& p, const T& u, const T& n, const T& q)
+    {
+        const auto& north = u;
+        const auto  west = cross(n, north);
 
-		const auto turn = pip::turn(p, west, n, q);
+        const auto turn = pip::turn(p, west, n, q);
 
-		return turn == TurnDirection::Right ? Position::Infront : turn == TurnDirection::Left ? Position::Behind : Position::OnLine;
-	}
+        if (turn == TurnDirection::Right)
+            return Position::Infront;
 
+        return turn == TurnDirection::Left ? Position::Behind : Position::OnLine;
+    }
+
+    // Finds where the line from p1 along v1 meets the line from p2 along v2. mu1 and mu2 are the
+    // distances along v1 and v2, in units of their length. False if there is no unique crossing.
     template <typename T = Point>
     bool lineIntersect(const T& p1, const T& v1, const T& p2, const T& v2, double& mu1, double& mu2)
     {
         const auto offset = Vector(p2) - Vector(p1);
 
-        // Only a shared origin has two zero parameters. Preserve the sign of every other crossing.
+        // Lines that start at the same point meet there, at distance 0 on both. Any other crossing keeps its sign.
         if (pip::zero(offset, 0.0))
         {
             mu1 = mu2 = 0.0;
@@ -1243,10 +1250,14 @@ namespace pip
         if (pip::zero(v1, 0.0) || pip::zero(v2, 0.0))
             return false;
 
-        // A ray crossing still counts at arbitrarily small angles.
+        // Even a very small angle between the lines counts as a crossing.
         return pip::closestPointParameters(offset, Vector(v1), Vector(v2), mu1, mu2);
     }
 
+    // True when the point lies inside the polygon. Both must lie in the same plane.
+    // A ray from the point is followed in one direction, and every crossing of the polygon is counted.
+    // An odd count means inside. The point is only inside if edges cross the line both in front
+    // of it and behind it.
     template <typename T = Point>
     bool pointInPolygon(const std::vector<T>& polygon, const T& point)
     {
@@ -1272,8 +1283,8 @@ namespace pip
             const auto previous = side;
             side = pip::turn(point, orientation, normal, p2, 0.0);
 
-            // A ray along an edge must not count a point on that edge as inside.
-
+            // A point on an edge that lies along the ray is not inside. It is on the edge when it lies
+            // between the two ends.
             if (previous == TurnDirection::NoTurn && side == TurnDirection::NoTurn)
             {
                 const auto a = Vector(p1) - Vector(point);
@@ -1283,7 +1294,8 @@ namespace pip
                     return false;
             }
 
-            // Both edges sharing a vertex on the ray must assign it to the same side.
+            // A vertex on the ray counts as not right, for both edges that share it.
+            // Only an edge that changes between right and not right crosses the ray.
             const bool wasRight = previous == TurnDirection::Right;
             const bool isRight = side == TurnDirection::Right;
 
@@ -1311,52 +1323,54 @@ namespace pip
         }
 
         if (negHit && !posHit)
-            return false; //All hit behind  - > Outside
+            return false; // Every crossing is behind the point, so it is outside.
 
         if (posHit && !negHit)
-            return false; //All hit in front - > Outside
+            return false; // Every crossing is in front of the point, so it is outside.
 
-		auto& is = intersectedSegments;
+        auto& is = intersectedSegments;
 
         if (is.size() < 2)
             return false;
 
-		std::transform(is.begin(), is.end(), is.begin(), [n](size_t i) { return i % n; });
+        std::transform(is.begin(), is.end(), is.begin(), [n](size_t i) { return i % n; });
 
-		auto       item = is.begin();
-		const auto tail = is.end();
+        auto       item = is.begin();
+        const auto tail = is.end();
 
-		std::vector<std::vector<size_t>> sequenceIntersectedSegments;
+        // Crossings at a shared vertex on the ray form a group. A group is counted once for each change
+        // between right and not right, so a touch adds twice or not at all.
+        std::vector<std::vector<size_t>> sequenceIntersectedSegments;
 
-		while (item != tail)
-		{
-			auto next = item + 1;
+        while (item != tail)
+        {
+            auto next = item + 1;
 
-			if (next + 1 != tail)
-			{
-				while (*next == *(next + 1))
-				{
-					next = next + 2;
+            if (next + 1 != tail)
+            {
+                while (*next == *(next + 1))
+                {
+                    next = next + 2;
 
-					if (next + 1 == tail)
-						break;
-				}
-			}
+                    if (next + 1 == tail)
+                        break;
+                }
+            }
 
-			sequenceIntersectedSegments.emplace_back(item, next + 1);
+            sequenceIntersectedSegments.emplace_back(item, next + 1);
 
-			item = next + 1;
-		}
+            item = next + 1;
+        }
 
-		size_t count(0);
+        size_t count(0);
 
-		for (auto& sequence : sequenceIntersectedSegments)
-		{
-			if (sequence.size() < 2)
-				continue;
+        for (auto& sequence : sequenceIntersectedSegments)
+        {
+            if (sequence.size() < 2)
+                continue;
 
-			if (sequence.size() > 2)
-				sequence.erase(std::unique(sequence.begin(), sequence.end()), sequence.end());
+            if (sequence.size() > 2)
+                sequence.erase(std::unique(sequence.begin(), sequence.end()), sequence.end());
 
             const auto& first = polygon[sequence.front()];
             auto right = pip::turn(point, orientation, normal, first, 0.0) == TurnDirection::Right;
@@ -1371,9 +1385,9 @@ namespace pip
 
                 right = nextRight;
             }
-		}
+        }
 
-		return (count % 2 == 0) ? false : true;
-	}
+        return (count % 2 == 0) ? false : true;
+    }
 }
 #endif // POINT_IN_POLYGON
